@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SUPERHERO: VILLAIN INVASION</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101923;color:white;font-family:system-ui,Arial,sans-serif}
+#arena-healthfix{color-scheme:dark;width:100%;max-width:900px;margin:auto;padding:12px;display:flex;flex-direction:column;gap:12px}
+#arena-healthfix canvas{width:100%;height:auto;display:block;border:1px solid #64748b;border-radius:10px}
+#arena-healthfix button{border:1px solid #64748b;border-radius:10px;padding:10px;background:linear-gradient(#40576d,#223448);color:white;font-weight:800;cursor:pointer}
+#arena-healthfix button:disabled{opacity:.35}
+#arena-healthfix .meter{height:13px;background:#101820;border-radius:20px;overflow:hidden}
+#arena-healthfix .fill{height:100%}
+#arena-healthfix .controls{display:grid;grid-template-columns:1.35fr 1fr;gap:10px;align-items:center}
+#arena-healthfix .dpad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,65px);gap:5px;width:100%;max-width:360px;margin:auto}
+#arena-healthfix .dpad button{padding:0;font-size:29px;border-radius:14px;touch-action:none}
+#arena-healthfix .attacks{display:flex;flex-direction:column;gap:8px;width:100%;max-width:220px;margin:auto}
+#arena-healthfix .hero{flex:1;min-width:0;font-size:12px;padding:9px 3px!important}
+#arena-healthfix .selected{outline:2px solid #ffc857;background:#51452b}
+#arena-healthfix .panel{background:#1b2b3d;border:1px solid #71869b;border-radius:14px;padding:12px;text-align:center;width:100%;max-width:480px;max-height:100%;overflow-y:auto}
+</style>
+</head>
+<body>
+<div id="arena-healthfix">
+<div class="text-center font-black tracking-wider text-xl" style="text-align:center;font-weight:900;font-size:24px">⚡ SUPERHERO: VILLAIN INVASION ⚡</div>
+
+<div class="grid grid-cols-2 gap-2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+ <div class="rounded-lg bg-slate-800 p-2" style="background:#1e293b;padding:8px;border-radius:8px">
+  <div class="flex justify-between text-xs font-bold" style="display:flex;justify-content:space-between;font-size:12px;font-weight:bold"><span>❤️ HEALTH</span><span id="hf-ht">100 / 100</span></div>
+  <div class="meter mt-1" style="margin-top:4px"><div id="hf-hp" class="fill" style="width:100%;background:linear-gradient(90deg,#c52c38,#ff7b54)"></div></div>
+ </div>
+ <div class="rounded-lg bg-slate-800 p-2" style="background:#1e293b;padding:8px;border-radius:8px">
+  <div class="flex justify-between text-xs font-bold" style="display:flex;justify-content:space-between;font-size:12px;font-weight:bold"><span>⚡ POWER</span><span id="hf-pt">0 / 10</span></div>
+  <div class="meter mt-1" style="margin-top:4px"><div id="hf-pw" class="fill" style="width:0%;background:linear-gradient(90deg,#147bd1,#55e1ff)"></div></div>
+ </div>
+</div>
+
+<div class="relative overflow-hidden rounded-xl border border-slate-500" style="position:relative;overflow:hidden;border:1px solid #64748b;border-radius:12px">
+ <canvas id="hf-canvas" width="960" height="560"></canvas>
+
+ <div id="hf-select" class="absolute inset-0 flex items-center justify-center p-2 overflow-y-auto" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:8px;overflow-y:auto;background:#07111df2">
+  <div class="panel">
+   <div class="text-xl font-black" style="font-size:22px;font-weight:900">CHOOSE YOUR HERO</div>
+   <p class="text-xs text-slate-300 my-2" style="font-size:12px;color:#cbd5e1;margin:8px 0">Choose your fighter and survive 15 waves!</p>
+   <div class="flex gap-2 my-3" style="display:flex;gap:8px;margin:12px 0">
+    <button class="hero selected" data-hero="metal">🔥<br>METAL MAN</button>
+    <button class="hero" data-hero="volt">⚡<br>VOLT</button>
+    <button class="hero" data-hero="frost">❄️<br>FROSTBITE</button>
+   </div>
+   <button id="hf-start" class="w-full" style="width:100%;background:linear-gradient(#e5a92f,#a96817);color:#17120a">START GAME</button>
+  </div>
+ </div>
+
+ <div id="hf-confirm" class="absolute inset-0 hidden items-center justify-center p-3" style="position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:12px;background:#07111df2">
+  <div class="panel">
+   <div class="text-2xl font-black" style="font-size:28px;font-weight:900">ARE YOU SURE?</div>
+   <p class="text-sm text-slate-200 my-4" style="font-size:14px;color:#e2e8f0;margin:16px 0">Do you want to restart the game?</p>
+   <div class="flex gap-3" style="display:flex;gap:12px">
+    <button id="hf-confirm-yes" class="flex-1" style="flex:1;background:linear-gradient(#c94a3e,#81251e)">YES, RESTART</button>
+    <button id="hf-confirm-no" class="flex-1" style="flex:1">CANCEL</button>
+   </div>
+  </div>
+ </div>
+</div>
+
+<div id="hf-message" class="min-h-6 text-center text-sm font-bold text-amber-200" style="min-height:24px;text-align:center;font-size:14px;font-weight:bold;color:#fde68a">Choose a hero and start the fight!</div>
+
+<div class="flex justify-between gap-2 text-xs text-slate-300" style="display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#cbd5e1">
+ <span id="hf-hero">Hero: Metal Man</span>
+ <span id="hf-wave">Wave: 0</span>
+ <span id="hf-enemies">Enemies: 0</span>
+</div>
+
+<div class="flex justify-center gap-2" style="display:flex;justify-content:center;gap:8px">
+ <button id="hf-next">NEXT WAVE</button>
+ <button id="hf-restart">RESTART GAME</button>
+</div>
+
+<div class="controls">
+ <div class="dpad">
+  <span></span><button data-dir="up">▲</button><span></span>
+  <button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button>
+  <span></span><span></span><span></span>
+ </div>
+ <div class="attacks">
+  <button id="hf-attack" style="background:linear-gradient(#e1a52d,#9e5d16);color:#17120a">ATTACK</button>
+  <button id="hf-special" style="background:linear-gradient(#177bc0,#10416d)" disabled>SPECIAL · 0/10</button>
+  <button id="hf-ultimate" style="background:linear-gradient(#8b43c5,#47216e)" disabled>ULTIMATE · 10 HITS</button>
+ </div>
+</div>
+
+<div class="text-center text-xs text-slate-400" style="text-align:center;font-size:12px;color:#94a3b8">Hold the big arrows to move. Land 10 regular hits to charge your special attacks.</div>
+
+<script>
+(()=>{
+const root=document.getElementById('arena-healthfix');if(root.dataset.ready)return;root.dataset.ready='1';
+const $=id=>root.querySelector('#'+id),cv=$('hf-canvas'),c=cv.getContext('2d');
+const heroes={metal:{name:'Metal Man',main:'#d5ad4c',dark:'#171b24',glow:'#ff7926',edge:'#f3d17a'},volt:{name:'Volt',main:'#0879d4',dark:'#101a2c',glow:'#38dfff',edge:'#85eaff'},frost:{name:'Frostbite',main:'#dff5ff',dark:'#405b75',glow:'#9deaff',edge:'#ffffff'}};
+let hero='metal',p={x:480,y:330,hp:100,lastHit:0},enemies=[],wave=0,charge=0,stage='special',running=false,ended=false,last=0,particles=[],move={x:0,y:0},keys={},clearedWave=0,attackFx=null;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function say(s){$('hf-message').textContent=s}
+function ui(){
+ $('hf-ht').textContent=Math.ceil(p.hp)+' / 100';$('hf-hp').style.width=p.hp+'%';$('hf-pt').textContent=charge+' / 10';$('hf-pw').style.width=charge*10+'%';
+ $('hf-special').disabled=!(stage==='special'&&charge===10);$('hf-ultimate').disabled=!(stage==='ultimate'&&charge===10);
+ $('hf-special').textContent='SPECIAL · '+(stage==='special'?charge+'/10':'');$('hf-ultimate').textContent='ULTIMATE · '+(stage==='ultimate'?charge+'/10':'10 HITS');
+ $('hf-wave').textContent='Wave: '+wave;$('hf-enemies').textContent='Enemies: '+enemies.length;
+}
+function choose(h){hero=h;root.querySelectorAll('.hero').forEach(b=>b.classList.toggle('selected',b.dataset.hero===h));$('hf-hero').textContent='Hero: '+heroes[h].name}
+root.querySelectorAll('.hero').forEach(b=>b.onclick=()=>choose(b.dataset.hero));
+function start(){p={x:480,y:330,hp:100,lastHit:performance.now()};enemies=[];particles=[];wave=0;charge=0;stage='special';clearedWave=0;attackFx=null;running=true;ended=false;$('hf-select').style.display='none';$('hf-confirm').style.display='none';beginWave();ui()}
+$('hf-start').onclick=start;
+$('hf-restart').onclick=()=>{move={x:0,y:0};$('hf-confirm').style.display='flex'};
+$('hf-confirm-no').onclick=()=>{$('hf-confirm').style.display='none'};
+$('hf-confirm-yes').onclick=()=>{$('hf-confirm').style.display='none';$('hf-select').style.display='flex';running=false;ended=false;enemies=[];wave=0;p.hp=100;charge=0;attackFx=null;move={x:0,y:0};ui();say('Choose a hero and start the fight!')};
+$('hf-next').onclick=()=>{if(running&&!enemies.length&&!ended&&wave<15)beginWave()};
+function beginWave(){
+ wave++;
+ if(wave%5===0){p.hp=100;p.lastHit=performance.now();say('❤️ HEALTH RESTORED TO 100%! WAVE '+wave+'!')}
+ let boss=wave===15?'iron':wave%3===0?'blaze':null,n=boss?1:Math.min(3+Math.floor(wave/2),9);
+ for(let i=0;i<n;i++){let a=i/n*Math.PI*2,d=boss?310:260+Math.random()*100,hp=boss==='iron'?800:boss==='blaze'?450:110;enemies.push({x:clamp(p.x+Math.cos(a)*d,50,910),y:clamp(p.y+Math.sin(a)*d,60,500),hp,max:hp,boss,attackAt:0})}
+ if(wave%5!==0)say(boss==='iron'?'☠ IRONCLAD — FINAL BOSS!':boss==='blaze'?'🔥 BLAZE — MINI-BOSS!':'Wave '+wave+' — clear the arena!');
+ ui()
+}
+function burst(x,y,col,n=9){for(let i=0;i<n;i++){let a=Math.random()*6.28,s=45+Math.random()*145;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.4+Math.random()*.5,col,size:2+Math.random()*3})}}
+function damage(e,d){e.hp-=d;burst(e.x,e.y,e.boss?'#ff7045':heroes[hero].glow);if(e.hp<=0){burst(e.x,e.y,'#ffe5a0',20);enemies=enemies.filter(q=>q!==e)}}
+function attack(){if(!running||ended)return;let e=enemies.filter(q=>Math.hypot(q.x-p.x,q.y-p.y)<155).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];if(!e){say('Move closer to a villain!');return}damage(e,30);charge=Math.min(10,charge+1);if(charge===10)say(stage==='special'?'SPECIAL READY!':'ULTIMATE READY!');ui()}
+function special(){if(!running||charge<10||stage!=='special')return;attackFx={type:'special',start:performance.now(),duration:1150};enemies.slice().forEach(e=>{if(Math.hypot(e.x-p.x,e.y-p.y)<280)damage(e,55)});charge=0;stage='ultimate';say('⚡ SPECIAL ATTACK!');ui()}
+function ultimate(){if(!running||charge<10||stage!=='ultimate')return;attackFx={type:'ultimate',start:performance.now(),duration:1850};enemies.slice().forEach(e=>damage(e,60));charge=0;stage='special';say('💥 ULTIMATE ATTACK!');ui()}
+$('hf-attack').onclick=attack;$('hf-special').onclick=special;$('hf-ultimate').onclick=ultimate;
+const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+root.querySelectorAll('[data-dir]').forEach(b=>{let [x,y]=dirs[b.dataset.dir],stop=()=>{if(move.x===x&&move.y===y)move={x:0,y:0}};b.addEventListener('pointerdown',e=>{e.preventDefault();move={x,y};b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,e=>{e.preventDefault();stop()}))});
+window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true});window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+function background(t){
+ let g=c.createLinearGradient(0,0,0,560);g.addColorStop(0,'#293440');g.addColorStop(.5,'#59605b');g.addColorStop(1,'#272b2c');c.fillStyle=g;c.fillRect(0,0,960,560);
+ c.fillStyle='#202a31';for(let i=0;i<8;i++){let x=i*145-30;c.beginPath();c.moveTo(x,190+Math.sin(i)*35);c.lineTo(x+90,80+(i%3)*24);c.lineTo(x+190,210);c.fill()}
+ for(let i=0;i<90;i++){c.fillStyle=i%3?'#62645c':'#252d30';c.globalAlpha=.22;c.fillRect(i*137%960,210+i*83%350,3,3)}c.globalAlpha=1;
+ [[170,390,64],[760,270,48],[510,490,70]].forEach(([x,y,r])=>{c.fillStyle='#202629';c.beginPath();c.ellipse(x,y,r,r*.43,0,0,7);c.fill();c.strokeStyle='#77756a';c.lineWidth=8;c.stroke()});
+ [[40,265],[690,420],[825,370]].forEach(([x,y])=>{c.fillStyle='#88795c';for(let i=0;i<4;i++)c.fillRect(x+i*24,y+(i%2)*5,22,15)});
+ c.save();c.translate(355,205);c.rotate(-.12);c.fillStyle='#252d2b';c.fillRect(-52,-18,110,39);c.fillStyle='#58625b';c.fillRect(-35,-29,62,17);c.fillStyle='#11191d';c.beginPath();c.arc(-28,22,13,0,7);c.arc(35,22,13,0,7);c.fill();c.restore();
+ [[90,455],[870,180],[570,250]].forEach(([x,y])=>{c.fillStyle='#ff6b22';c.globalAlpha=.7;c.beginPath();c.ellipse(x,y,11+Math.sin(t/130+x)*4,19+Math.cos(t/110+y)*6,0,0,7);c.fill();c.globalAlpha=1;for(let i=0;i<5;i++){c.fillStyle='#aab0b5';c.globalAlpha=.08;c.beginPath();c.arc(x+Math.sin(t/900+i)*14,y-35-i*24,13+i*4,0,7);c.fill()}});c.globalAlpha=1
+}
+function drawHeroAura(t){
+ c.save();c.globalCompositeOperation='lighter';
+ if(hero==='metal'){for(let i=0;i<30;i++){let a=i*Math.PI*2/30+t/470,r=34+Math.sin(t/100+i)*5;c.strokeStyle=i%2?'#ff8a25':'#ffd45a';c.lineWidth=4;c.beginPath();c.moveTo(p.x+Math.cos(a)*r,p.y+Math.sin(a)*r);c.quadraticCurveTo(p.x+Math.cos(a+.16)*57,p.y+Math.sin(a+.16)*57-9,p.x+Math.cos(a)*(r+19),p.y+Math.sin(a)*(r+19));c.stroke()}}
+ else if(hero==='volt'){for(let i=0;i<16;i++){let a=i*Math.PI/8+t/700,px=p.x+Math.cos(a)*31,py=p.y+Math.sin(a)*28;c.strokeStyle=i%2?'#39caff':'#e3ffff';c.lineWidth=3;c.beginPath();c.moveTo(px,py);for(let j=0;j<5;j++){px+=Math.cos(a+(Math.random()-.5)*1.5)*12;py+=Math.sin(a+(Math.random()-.5)*1.5)*12;c.lineTo(px,py)}c.stroke()}}
+ else{for(let i=0;i<6;i++){c.fillStyle='rgba(174,229,255,.15)';c.beginPath();c.ellipse(p.x+Math.sin(t/500+i)*12,p.y+Math.cos(t/700+i)*10+i*3,30+i*4,15+i*2,0,0,7);c.fill()}for(let i=0;i<18;i++){let a=t/900+i*2.4;c.fillStyle='#e2fbff';c.beginPath();c.arc(p.x+Math.cos(a)*48,p.y+Math.sin(a)*37,2.5,0,7);c.fill()}}
+ c.restore()
+}
+function drawHero(t){
+ let h=heroes[hero];drawHeroAura(t);c.save();c.translate(p.x,p.y);
+ c.fillStyle=hero==='metal'?'#262b33':hero==='volt'?'#111c2c':'#a9c5d8';c.fillRect(-17,15,13,22);c.fillRect(5,15,13,22);
+ c.fillStyle=h.main;c.fillRect(-20,31,17,6);c.fillRect(4,31,17,6);
+ c.fillStyle=h.dark;c.fillRect(-29,-12,11,34);c.fillRect(18,-12,11,34);
+ c.fillStyle=h.main;c.fillRect(-33,-17,15,17);c.fillRect(18,-17,15,17);
+ c.fillStyle=h.dark;c.fillRect(-19,-18,38,39);c.fillStyle=h.main;c.fillRect(-15,-14,30,30);
+ c.strokeStyle=h.glow;c.lineWidth=3;c.strokeRect(-11,-10,22,21);
+ c.fillStyle=h.glow;c.shadowColor=h.glow;c.shadowBlur=14;c.beginPath();c.arc(0,0,6+Math.sin(t/130)*1.2,0,7);c.fill();c.shadowBlur=0;
+ c.fillStyle=h.dark;c.fillRect(-14,-43,28,26);c.fillStyle=h.main;c.fillRect(-17,-40,34,9);
+ c.fillStyle=h.glow;c.shadowColor=h.glow;c.shadowBlur=12;c.fillRect(-10,-31,7,3);c.fillRect(3,-31,7,3);c.shadowBlur=0;
+ c.strokeStyle=h.edge;c.lineWidth=2;c.beginPath();c.moveTo(-15,-6);c.lineTo(-21,10);c.moveTo(15,-6);c.lineTo(21,10);c.moveTo(-9,18);c.lineTo(-9,26);c.moveTo(9,18);c.lineTo(9,26);c.stroke();
+ if(hero==='metal'){c.fillStyle='#f4d16e';c.fillRect(-25,-15,7,26);c.fillRect(18,-15,7,26);c.fillStyle='#d48b28';c.fillRect(-8,-42,16,4)}
+ if(hero==='volt'){c.strokeStyle='#5ceaff';c.lineWidth=3;c.beginPath();c.moveTo(-12,-12);c.lineTo(-5,-3);c.lineTo(-12,7);c.moveTo(12,-12);c.lineTo(5,-3);c.lineTo(12,7);c.stroke()}
+ if(hero==='frost'){c.fillStyle='#f5ffff';c.fillRect(-5,-46,10,5);c.strokeStyle='#e9ffff';c.beginPath();c.moveTo(-22,-3);c.lineTo(-29,4);c.moveTo(22,-3);c.lineTo(29,4);c.stroke()}
+ c.restore()
+}
+function bossArt(e,t){
+ let iron=e.boss==='iron';c.save();c.translate(e.x,e.y);let s=iron?2.15:1.6;c.scale(s,s);c.shadowBlur=iron?32:24;c.shadowColor=iron?'#ff1e38':'#ff6a26';
+ if(iron){
+ c.save();c.globalCompositeOperation='lighter';for(let i=0;i<24;i++){let a=i*Math.PI/12+t/850,r=48+Math.sin(t/120+i)*9;c.strokeStyle=i%2?'#ff263e':'#ff9b3e';c.lineWidth=3;c.beginPath();c.moveTo(Math.cos(a)*r,Math.sin(a)*r);c.lineTo(Math.cos(a)*78,Math.sin(a)*78);c.stroke()}c.restore();
+ c.fillStyle='#111820';c.fillRect(-27,20,21,36);c.fillRect(7,20,21,36);c.fillStyle='#596675';c.fillRect(-34,-24,68,52);c.fillStyle='#aab7c5';c.fillRect(-25,-27,50,10);
+ c.fillStyle='#273747';c.beginPath();c.moveTo(-32,-23);c.lineTo(-64,-48);c.lineTo(-55,-6);c.lineTo(-31,6);c.fill();c.beginPath();c.moveTo(32,-23);c.lineTo(64,-48);c.lineTo(55,-6);c.lineTo(31,6);c.fill();
+ c.fillStyle='#aab8c8';c.beginPath();c.moveTo(-50,-39);c.lineTo(-68,-76);c.lineTo(-35,-50);c.fill();c.beginPath();c.moveTo(50,-39);c.lineTo(68,-76);c.lineTo(35,-50);c.fill();
+ c.fillStyle='#202a38';c.fillRect(-20,-57,40,33);c.fillStyle='#ff233d';c.fillRect(-15,-44,11,6);c.fillRect(4,-44,11,6);
+ c.fillStyle='#ff263f';c.shadowBlur=35;c.beginPath();c.arc(0,0,16+Math.sin(t/95)*2,0,7);c.fill();c.fillStyle='#fff0c4';c.beginPath();c.arc(0,0,6,0,7);c.fill();
+ c.strokeStyle='#ff354d';c.lineWidth=3;c.beginPath();c.moveTo(-22,-15);c.lineTo(-8,-5);c.lineTo(-18,16);c.moveTo(22,-15);c.lineTo(8,-5);c.lineTo(18,16);c.stroke();
+ c.fillStyle='#8d9aaa';c.fillRect(-48,2,18,24);c.fillRect(30,2,18,24);c.fillStyle='#e33a4c';c.fillRect(-46,5,5,13);c.fillRect(41,5,5,13)
+ }else{
+ c.fillStyle='#171d25';c.fillRect(-24,18,17,31);c.fillRect(7,18,17,31);c.fillStyle='#151b24';c.fillRect(-34,-25,68,48);
+ c.strokeStyle='#ff722f';c.lineWidth=3;c.beginPath();c.moveTo(-29,-14);c.lineTo(-9,-3);c.lineTo(-18,15);c.moveTo(29,-14);c.lineTo(9,-3);c.lineTo(18,15);c.stroke();
+ c.fillStyle='#ff7134';c.beginPath();c.moveTo(-33,-22);c.lineTo(-48,-53);c.lineTo(-27,-40);c.lineTo(-13,-70);c.lineTo(0,-40);c.lineTo(15,-70);c.lineTo(29,-40);c.lineTo(48,-53);c.lineTo(33,-20);c.fill();
+ c.fillStyle='#ffcf55';c.fillRect(-17,-43,12,6);c.fillRect(5,-43,12,6);c.fillStyle='#ff5829';c.shadowBlur=30;c.beginPath();c.arc(0,3,14+Math.sin(t/90)*2,0,7);c.fill();
+ c.fillStyle='#ff782b';c.beginPath();c.arc(-36,14,12+Math.sin(t/100)*3,0,7);c.arc(36,14,12+Math.cos(t/100)*3,0,7);c.fill();
+ for(let i=0;i<5;i++){let a=t/250+i*1.3;c.fillStyle='#ffb83d';c.beginPath();c.arc(Math.cos(a)*47,Math.sin(a)*50,3,0,7);c.fill()}
+ }c.restore()
+}
+function drawEnemy(e,t){
+ if(e.boss)bossArt(e,t);else{c.save();c.translate(e.x,e.y);c.fillStyle='#29232b';c.fillRect(-14,14,11,21);c.fillRect(4,14,11,21);c.fillStyle='#76515b';c.fillRect(-19,-13,38,32);c.fillRect(-12,-35,24,23);c.fillStyle='#ff694d';c.fillRect(-9,-27,7,4);c.fillRect(3,-27,7,4);c.restore()}
+ let s=e.boss==='iron'?2.15:e.boss==='blaze'?1.6:1;c.fillStyle='#111820';c.fillRect(e.x-27*s,e.y-78*s,54*s,7);c.fillStyle=e.boss?'#ff5947':'#ffbe63';c.fillRect(e.x-27*s,e.y-78*s,54*s*Math.max(0,e.hp/e.max),7);
+ if(e.boss){c.fillStyle='#fff';c.font='bold 17px system-ui';c.textAlign='center';c.fillText(e.boss==='iron'?'IRONCLAD':'BLAZE',e.x,e.y-87*s);c.textAlign='left'}
+}
+function drawAttackFx(t){
+ if(!attackFx)return;let progress=clamp((t-attackFx.start)/attackFx.duration,0,1);if(progress>=1){attackFx=null;return}
+ let ultimate=attackFx.type==='ultimate',x=p.x,y=p.y,col=heroes[hero].glow;c.save();c.globalCompositeOperation='lighter';
+ if(ultimate){
+ let flash=Math.pow(1-progress,2);c.fillStyle=hero==='metal'?`rgba(255,105,15,${.36*flash})`:hero==='volt'?`rgba(30,180,255,${.38*flash})`:`rgba(165,240,255,${.42*flash})`;c.fillRect(0,0,960,560);
+ for(let ring=0;ring<4;ring++){let r=progress*720+ring*38;c.strokeStyle=col;c.lineWidth=10*(1-progress)+2;c.globalAlpha=(1-progress)*.9;c.beginPath();c.ellipse(x,y,r,r*.64,0,0,Math.PI*2);c.stroke()}
+ c.globalAlpha=1;for(let i=0;i<36;i++){let a=i*Math.PI*2/36+progress*.5,r=progress*850;c.strokeStyle=i%2?'#ffffff':col;c.lineWidth=5*(1-progress)+1;c.beginPath();c.moveTo(x+Math.cos(a)*18,y+Math.sin(a)*18);c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r*.65);c.stroke()}
+ let core=95+progress*230;c.fillStyle=col;c.globalAlpha=(1-progress)*.35;c.beginPath();c.arc(x,y,core,0,7);c.fill();c.globalAlpha=1;c.strokeStyle='#fff';c.lineWidth=9*(1-progress)+1;c.beginPath();c.arc(x,y,core*.55,0,7);c.stroke();
+ c.font='900 48px system-ui';c.textAlign='center';c.fillStyle='#fff';c.globalAlpha=Math.sin(progress*Math.PI);c.fillText(hero==='metal'?'METEOR BLAST':hero==='volt'?'SUPERSTORM':'GLACIER STORM',480,90);c.textAlign='left'
+ }else{
+ let r=40+progress*380;for(let k=0;k<3;k++){c.globalAlpha=(1-progress)*.95;c.strokeStyle=k===1?'#ffffff':col;c.lineWidth=9-k*2;c.beginPath();c.ellipse(x,y,r*(1+k*.16),r*(.64+k*.12),progress*3+k,0,Math.PI*2);c.stroke()}
+ for(let i=0;i<22;i++){let a=i*Math.PI*2/22+progress*5,inner=28+progress*70,outer=inner+40+progress*75;c.globalAlpha=1-progress;c.strokeStyle=i%2?'#fff':col;c.lineWidth=4;c.beginPath();c.moveTo(x+Math.cos(a)*inner,y+Math.sin(a)*inner);c.lineTo(x+Math.cos(a+.15)*outer,y+Math.sin(a+.15)*outer);c.stroke()}
+ c.globalAlpha=(1-progress)*.5;c.fillStyle=col;c.beginPath();c.arc(x,y,55+progress*130,0,7);c.fill();c.globalAlpha=1;c.font='900 34px system-ui';c.textAlign='center';c.fillStyle='#fff';c.fillText(hero==='metal'?'FLAME BURST':hero==='volt'?'THUNDER CRASH':'FROZEN GROUND',480,95);c.textAlign='left'
+ }c.restore()
+}
+function checkClear(){if(enemies.length||!wave||clearedWave===wave)return;clearedWave=wave;if(wave===15){ended=true;say('🏆 VICTORY! IRONCLAD DEFEATED!')}else say('Arena clear! Press NEXT WAVE.')}
+function frame(t){
+ let dt=Math.min((t-last)/1000||0,.04);last=t;background(t);
+ if(running&&!ended){
+ let mx=move.x+(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0),my=move.y+(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0),m=Math.hypot(mx,my)||1;
+ p.x=clamp(p.x+mx/m*220*dt,28,932);p.y=clamp(p.y+my/m*220*dt,55,520);
+ if(t-p.lastHit>2000)p.hp=Math.min(100,p.hp+2*dt);
+ enemies.forEach(e=>{let dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;if(d>48){e.x+=dx/d*(e.boss?60:85)*dt;e.y+=dy/d*(e.boss?60:85)*dt}if(d<60&&t-e.attackAt>(e.boss?1300:2100)){p.hp-=e.boss?(e.boss==='iron'?22:15):7;p.lastHit=t;e.attackAt=t;burst(p.x,p.y,'#ff4e52',5)}});
+ if(p.hp<=0){p.hp=0;ended=true;say('DEFEATED — restart to try again.')}
+ checkClear();particles.forEach(q=>{q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt});particles=particles.filter(q=>q.life>0);ui()
+ }
+ enemies.forEach(e=>drawEnemy(e,t));drawHero(t);
+ particles.forEach(q=>{c.globalAlpha=Math.max(0,q.life);c.fillStyle=q.col;c.beginPath();c.arc(q.x,q.y,q.size,0,7);c.fill()});c.globalAlpha=1;drawAttackFx(t);
+ c.fillStyle='#fff';c.font='bold 16px system-ui';c.fillText('WAVE '+wave,18,28);requestAnimationFrame(frame)
+}
+ui();requestAnimationFrame(frame);
+})();
+</script>
+</div>
+</body>
+</html>
